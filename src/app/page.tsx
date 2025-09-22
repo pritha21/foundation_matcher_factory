@@ -176,6 +176,7 @@ export default function Page() {
   const [userLab, setUserLab] = useState<Lab | null>(null);
   const [undertone, setUndertone] = useState<string | null>(null);
   const [matchResults, setMatchResults] = useState<MatchResult[]>([]);
+  const [undertoneOverride, setUndertoneOverride] = useState<'auto' | 'cool' | 'neutral' | 'warm' | 'olive'>('auto');
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [warningMessage, setWarningMessage] = useState<string | null>(null);
@@ -538,10 +539,11 @@ export default function Page() {
       setUndertone(classifiedUndertone);
       
       // Match shades
+      const effectiveUndertone = undertoneOverride === 'auto' ? (classifiedUndertone as any) : (undertoneOverride as any);
       const results = matchShades(lab, shades, {
         brands: selectedBrands,
         topN: 5,
-        userUndertone: classifiedUndertone as any,
+        userUndertone: effectiveUndertone,
         undertonePenalty: 'medium',
       });
       
@@ -572,15 +574,16 @@ export default function Page() {
   // Update results when brands or userLab changes
   useEffect(() => {
     if (userLab && selectedBrands.length > 0) {
+      const effectiveUndertone = undertoneOverride === 'auto' ? (undertone as any) : (undertoneOverride as any);
       const results = matchShades(userLab, shades, {
         brands: selectedBrands,
         topN: 5,
-        userUndertone: (undertone as any) || undefined,
+        userUndertone: effectiveUndertone || undefined,
         undertonePenalty: 'medium',
       });
       setMatchResults(results);
     }
-  }, [selectedBrands, userLab, shades, undertone]);
+  }, [selectedBrands, userLab, shades, undertone, undertoneOverride]);
 
   return (
     <div style={styles.container}>
@@ -689,6 +692,21 @@ export default function Page() {
             }}>
               {undertone.charAt(0).toUpperCase() + undertone.slice(1)} undertone
             </span>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '10px' }}>
+            <label htmlFor="ut-override"><strong>Undertone:</strong></label>
+            <select
+              id="ut-override"
+              value={undertoneOverride}
+              onChange={(e) => setUndertoneOverride(e.target.value as any)}
+              style={{ padding: '6px 8px', borderRadius: 4, border: '1px solid #ccc' }}
+            >
+              <option value="auto">Auto (Detected: {undertone})</option>
+              <option value="warm">Warm</option>
+              <option value="cool">Cool</option>
+              <option value="neutral">Neutral</option>
+              <option value="olive">Olive</option>
+            </select>
           </div>
         </div>
       )}
