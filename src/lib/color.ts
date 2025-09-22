@@ -184,24 +184,26 @@ export const hue = (lab: Lab): number => {
 export const classifyUndertone = (lab: Lab): Undertone => {
   const c = chroma(lab);
   const h = hue(lab);
-  
-  if (c < 10) {
+  const { a, b } = lab;
+
+  // Near-neutral handling: reduce neutral bias
+  // If chroma is very low, use sign/magnitude of a* and b*
+  if (c < 6) {
+    if (b > 6 && a > -4) return 'warm';
+    if (b > 4 && a >= -2 && a <= 6) return 'olive';
+    if (a < -4 || b < -4) return 'cool';
     return 'neutral';
   }
-  
-  if (h >= 50 && h <= 90) {
-    return 'warm';
-  }
-  
-  if (h > 90 && h <= 135 && c >= 8 && c <= 25) {
-    return 'olive';
-  }
-  
-  if ((h >= 330 && h < 360) || (h >= 0 && h <= 50) || (h >= 260 && h < 330)) {
-    return 'cool';
-  }
-  
-  // Default fallback for any other cases
+
+  // Warm zone (yellow-red)
+  if (h >= 40 && h <= 95) return 'warm';
+
+  // Olive zone (yellow-green) with moderate chroma and limited redness
+  if (h > 95 && h <= 140 && c <= 30 && b > 4 && Math.abs(a) <= 12) return 'olive';
+
+  // Cool zone (blue/pink)
+  if (h > 300 || h <= 40 || (h >= 240 && h <= 300)) return 'cool';
+
   return 'neutral';
 };
 
